@@ -44,10 +44,10 @@ void setup() {
 
   tank.initialize();
 
-  // it is not great that the LEDs are controlled by both the Tank class
+  // It is not great that the LEDs are controlled by both the Tank class
   // and by this sketch. however, this is just to demonstrate that the LEDs
-  // are working properly.
-  // you should not mess with the LEDs in your own combat robot, unless you
+  // are working.
+  // You should not mess with the LEDs in your own combat robot, unless you
   // are doing so as part of debugging feedback that you will eventually remove.
   uint8_t pins[] = {LED_PIN_1, LED_PIN_2, LED_PIN_3};
   tank_led.setup(pins, 3, LOW);
@@ -225,7 +225,7 @@ void turret_measured_test() {
 }
 
 void setup_routine_test() {
-  //tank.setup_routine();
+  // tank.setup_routine();
 }
 
 void led_test() {

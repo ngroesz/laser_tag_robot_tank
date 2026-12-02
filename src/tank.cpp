@@ -39,7 +39,7 @@ void _bump_rear_interrupt() {
 
 void handleReceivedTinyIRData() {
   if (TinyIRReceiverData.Flags != IRDATA_FLAGS_IS_REPEAT &&
-     TinyIRReceiverData.Flags != IRDATA_FLAGS_PARITY_FAILED) {
+      TinyIRReceiverData.Flags != IRDATA_FLAGS_PARITY_FAILED) {
     _ir_command_received = true;
     _ir_command = TinyIRReceiverData.Command;
   }
@@ -65,8 +65,8 @@ void Tank::initialize() {
   pinMode(SHIFT_CLOCK_PIN, OUTPUT);
   pinMode(SHIFT_DATA_PIN, OUTPUT);
 
-  // it can happen that the shift register is in a state that is engaging the motors, on startup.
-  // this command shuts them off.
+  // it can happen that the shift register is in a state that is engaging the
+  // motors, on startup. this command shuts them off.
   _write_motor_control_code(0);
 
   _left_motor_status = {.direction = stop,
@@ -160,7 +160,8 @@ void Tank::setup_routine() {
   _tank_led.blink(0);
 
 #ifdef TANK_DEBUG_OUTPUT
-  Serial.println(F("Waiting for IR command ASTERISK to start turret calibration"));
+  Serial.println(
+      F("Waiting for IR command ASTERISK to start turret calibration"));
 #endif
 
   do {
@@ -223,7 +224,7 @@ void Tank::set_hit_callback(CallbackFunctionWithInt callback) {
 void Tank::fire() {
   if (!_tank_is_active()) {
 #ifdef TANK_DEBUG_OUTPUT
-  Serial.println(F("Refusing to fire."));
+    Serial.println(F("Refusing to fire."));
 #endif
     return;
   }
@@ -382,7 +383,8 @@ void Tank::turret_left_degrees(const uint16_t degrees,
   _turret_status.has_target = true;
   _turret_status.target_direction = left;
   _turret_status.target_encoder_count =
-      _turret_status.encoder_count - (int16_t)lroundf(degrees * TURRET_GEAR_RATIO);
+      _turret_status.encoder_count -
+      (int16_t)lroundf(degrees * TURRET_GEAR_RATIO);
   _turret_status.target_callback = target_callback;
   _turret_left();
 #ifdef TANK_DEBUG_OUTPUT
@@ -400,7 +402,8 @@ void Tank::turret_right_degrees(const uint16_t degrees,
   _turret_status.has_target = true;
   _turret_status.target_direction = right;
   _turret_status.target_encoder_count =
-      _turret_status.encoder_count + (int16_t)lroundf(degrees * TURRET_GEAR_RATIO);
+      _turret_status.encoder_count +
+      (int16_t)lroundf(degrees * TURRET_GEAR_RATIO);
   _turret_status.target_callback = target_callback;
   _turret_right();
 #ifdef TANK_DEBUG_OUTPUT
@@ -413,7 +416,8 @@ void Tank::turret_set_degrees(const uint16_t target_degrees) {
   turret_set_degrees(target_degrees, NULL);
 }
 
-void Tank::turret_set_degrees(const uint16_t target_degrees, CallbackFunction target_callback) {
+void Tank::turret_set_degrees(const uint16_t target_degrees,
+                              CallbackFunction target_callback) {
   int16_t current_degrees = turret_get_degrees();
 #ifdef TANK_DEBUG_OUTPUT
   Serial.println("turret_set_degrees");
@@ -435,7 +439,7 @@ void Tank::turret_set_degrees(const uint16_t target_degrees, CallbackFunction ta
   // less, let's do that
   if (clockwise_degrees <= 180) {
     turret_right_degrees(clockwise_degrees, target_callback);
-  // otherwise, we will turn counter-clockwise (left)
+    // otherwise, we will turn counter-clockwise (left)
   } else {
     turret_right_degrees(clockwise_degrees, target_callback);
   }
@@ -476,9 +480,7 @@ const int16_t Tank::normalize_angle(const int16_t degrees) {
 // end public functions
 
 // begin private functions
-void Tank::_turret_left() {
-  _control_motor(_turret_motor_status, reverse);
-}
+void Tank::_turret_left() { _control_motor(_turret_motor_status, reverse); }
 
 void Tank::_turret_right() { _control_motor(_turret_motor_status, forward); }
 
@@ -678,8 +680,8 @@ void Tank::_process_encoder_flags(const uint32_t current_millis) {
 
   if (_left_wheel_encoder_interrupt_flag) {
 #ifdef TANK_DEBUG_OUTPUT
-    //Serial.print(F("left wheel encoder interrupt "));
-    //Serial.println(current_millis);
+    // Serial.print(F("left wheel encoder interrupt "));
+    // Serial.println(current_millis);
 #endif
     _left_wheel_encoder_interrupt_flag = false;
 
@@ -694,8 +696,8 @@ void Tank::_process_encoder_flags(const uint32_t current_millis) {
 
   if (_right_wheel_encoder_interrupt_flag) {
 #ifdef TANK_DEBUG_OUTPUT
-    //Serial.print(F("right wheel encoder interrupt "));
-    //Serial.println(current_millis);
+    // Serial.print(F("right wheel encoder interrupt "));
+    // Serial.println(current_millis);
 #endif
     _right_wheel_encoder_interrupt_flag = false;
 

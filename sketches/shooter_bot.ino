@@ -71,9 +71,9 @@ void setup() {
 #endif
 
 #ifdef CAMERA_ENABLED
-    ircam.init();
+  ircam.init();
 #ifdef DEBUG_OUTPUT
-    Serial.println("Camera initialized.");
+  Serial.println("Camera initialized.");
 #endif
 #endif
 
@@ -128,16 +128,14 @@ void loop() {
     tank.turret_stop();
   }
 
-
-
   if (current_millis > last_distance_millis + CAMERA_READ_DELAY) {
-//    uint16_t distance;
-//    if (find_distance(distance)) {
-//#ifdef DEBUG_OUTPUT
-//      Serial.print("distance: ");
-//      Serial.println(distance);
-//#endif
-//    }
+    //    uint16_t distance;
+    //    if (find_distance(distance)) {
+    // #ifdef DEBUG_OUTPUT
+    //      Serial.print("distance: ");
+    //      Serial.println(distance);
+    // #endif
+    //    }
     last_distance_millis = current_millis;
   }
 

@@ -18,9 +18,9 @@ Could improve object distance tracking as noted in recon() function
 
 #include "src/tank.h"
 
-//#define CAMERA_ENABLED
+// #define CAMERA_ENABLED
 #define CAMERA_READ_DELAY 100
-//#define DISTANCE_ENABLED
+// #define DISTANCE_ENABLED
 #define DISTANCE_MAX 8190
 #define DISTANCE_SENSOR_READ_DELAY 100
 #define MAX_VALID_DISTANCE 8192
@@ -84,7 +84,7 @@ void setup() {
 
   Serial.println("Setup routine has completed");
 
-  //tank.set_ir_command_callback(process_ir_command);
+  // tank.set_ir_command_callback(process_ir_command);
 
   // the first thing we want to do is reconnoiter
   mode_function = begin_recon;
@@ -92,8 +92,7 @@ void setup() {
   Serial.println("finished setup");
 }
 
-void process_ir_command(uint16_t command) {
-}
+void process_ir_command(uint16_t command) {}
 
 void loop() {
   // if mode_function is set, call it

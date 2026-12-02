@@ -59,7 +59,6 @@
 // the larger this number is, the farther the turret will travel to achieve one
 // degree of angle change.
 #define TURRET_GEAR_RATIO 1.36f
-//#define TURRET_GEAR_RATIO 6.54
 
 // the ratio between a wheel encoder sensor trigger and distance in cms
 // this is experimentally determined but could probably be figured out

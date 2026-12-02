@@ -77,10 +77,10 @@ void setup() {
   // put your custom setup logic here
 
   // TODO: I think I will change how this works
-  // this will do the setup routine which waits for OK, calibrates the turret, and
-  // then waits for OK again this is how a game-playing robot should start but it
-  // could be annoying for standard development so feel free to comment it out
-  // until you create your competition robot
+  // this will do the setup routine which waits for OK, calibrates the turret,
+  // and then waits for OK again this is how a game-playing robot should start
+  // but it could be annoying for standard development so feel free to comment
+  // it out until you create your competition robot
   tank.setup_routine();
 }
 
@@ -100,7 +100,7 @@ void loop() {
   // here you can do logic or call functions
 }
 
-bool find_target(struct Target & t) {
+bool find_target(struct Target& t) {
   byte result = ircam.read();
 
   if (result & BLOB1) {

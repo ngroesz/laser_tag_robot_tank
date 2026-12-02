@@ -31,7 +31,12 @@
 
 Tank tank;
 
-enum State { wait, motor_stress_test, drive_measured_begin, drive_measured_in_progress };
+enum State {
+  wait,
+  motor_stress_test,
+  drive_measured_begin,
+  drive_measured_in_progress
+};
 
 State current_state;
 

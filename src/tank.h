@@ -98,7 +98,7 @@ class Tank {
   /** Brief: Initialize hit counter to zero and set battle status to active.
    * Importantly, this should NOT be called in your actual combat bot. But
    * can be used for development purposes.
-  */
+   */
   void initialize_battle_status();
 
   /** Brief: Do turret calibration and setup in preparation for battle

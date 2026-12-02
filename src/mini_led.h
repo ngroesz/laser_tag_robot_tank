@@ -6,9 +6,9 @@
 #define BLINK_MILLIS 500
 #define MAX_LED_COUNT 3
 
-
 // Note that each LED carries its own delay millis.
-// So that if a LED is blinking, it blinks in independent timing from other LEDs.
+// So that if a LED is blinking, it blinks in independent timing from other
+// LEDs.
 
 enum LedState { led_on, led_off, led_blinking };
 
