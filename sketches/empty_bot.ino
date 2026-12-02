@@ -22,6 +22,7 @@ struct Target {
   bool active = false;
   uint16_t x;
   uint16_t y;
+  uint16_t size;
 };
 
 // put global variables here
@@ -37,7 +38,7 @@ void setup() {
 
   // It can be useful to include filenames and modification times in debug
   // output.
-  Serial.println(F("START " __FILE__ " from " __DATE__ "\r\n"));
+  Serial.println(F("START empty_bot.ino from " __DATE__ "\r\n"));
 
   // The F() macro will cause strings to be saved in flash memory, as opposed to
   // SRAM. Since SRAM is very limited, this can be useful, particularily if you
@@ -84,11 +85,12 @@ void setup() {
 }
 
 void loop() {
-  // this call must always be left in your loop()
+  // this tank.loop() call must always be left in your loop()
   tank.loop();
 
   // check to see if the camera has spotted a target
   if (millis() > last_camera_update_millis + camera_read_delay) {
+    Target my_target;
     if (find_target(my_target)) {
       Serial.println(F("Target spotted"));
     }
@@ -98,7 +100,7 @@ void loop() {
   // here you can do logic or call functions
 }
 
-bool find_target(struct target& t) {
+bool find_target(struct Target & t) {
   byte result = ircam.read();
 
   if (result & BLOB1) {
@@ -122,7 +124,6 @@ void bump_front(boolean bump_status) {
 
 void bump_rear() {
   // the rear bumper has been pressed, think about doing some obstacle avoidance
-#endif
 #ifdef DEBUG_OUTPUT
   Serial.print(F("Bump rear: "));
   Serial.println(bump_status);

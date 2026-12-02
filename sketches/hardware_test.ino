@@ -206,6 +206,16 @@ void turret_measured_test() {
       tank.turret_right_degrees(90);
       last_ir_command = 0;
       break;
+    case IR_CODE_UP:
+      Serial.println(F("Turret left 360 degrees"));
+      tank.turret_left_degrees(360);
+      last_ir_command = 0;
+      break;
+    case IR_CODE_DOWN:
+      Serial.println(F("Turret right 360 degrees"));
+      tank.turret_right_degrees(360);
+      last_ir_command = 0;
+      break;
     case IR_CODE_OK:
       Serial.println(F("Turret stop"));
       tank.turret_stop();

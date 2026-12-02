@@ -1,1 +1,1 @@
-sketches/hardware_test.ino
+sketches/empty_bot.ino

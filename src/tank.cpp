@@ -375,33 +375,57 @@ void Tank::turret_right_degrees(const uint16_t degrees) {
 
 void Tank::turret_left_degrees(const uint16_t degrees,
                                CallbackFunction target_callback) {
+#ifdef TANK_DEBUG_OUTPUT
+  Serial.print(F("turret left degrees: "));
+  Serial.println(degrees);
+#endif
   _turret_status.has_target = true;
   _turret_status.target_direction = left;
   _turret_status.target_encoder_count =
-      _turret_status.encoder_count - round(degrees * TURRET_GEAR_RATIO);
+      _turret_status.encoder_count - (int16_t)lroundf(degrees * TURRET_GEAR_RATIO);
   _turret_status.target_callback = target_callback;
   _turret_left();
+#ifdef TANK_DEBUG_OUTPUT
+  Serial.print(F("turret target_encoder_count: "));
+  Serial.println(_turret_status.target_encoder_count);
+#endif
 }
 
 void Tank::turret_right_degrees(const uint16_t degrees,
                                 CallbackFunction target_callback) {
+#ifdef TANK_DEBUG_OUTPUT
+  Serial.print(F("turret right degrees: "));
+  Serial.println(degrees);
+#endif
   _turret_status.has_target = true;
   _turret_status.target_direction = right;
   _turret_status.target_encoder_count =
-      _turret_status.encoder_count + round(degrees * TURRET_GEAR_RATIO);
+      _turret_status.encoder_count + (int16_t)lroundf(degrees * TURRET_GEAR_RATIO);
   _turret_status.target_callback = target_callback;
   _turret_right();
+#ifdef TANK_DEBUG_OUTPUT
+  Serial.print(F("turret target_encoder_count: "));
+  Serial.println(_turret_status.target_encoder_count);
+#endif
 }
 
 void Tank::turret_set_degrees(const uint16_t target_degrees) {
+  turret_set_degrees(target_degrees, NULL);
+}
+
+void Tank::turret_set_degrees(const uint16_t target_degrees, CallbackFunction target_callback) {
   int16_t current_degrees = turret_get_degrees();
+#ifdef TANK_DEBUG_OUTPUT
+  Serial.println("turret_set_degrees");
+  Serial.print(F("Turret current degrees: "));
+  Serial.print(current_degrees);
+#endif
 
   // refuse to do anything if turret is not calibrated
   if (current_degrees == -1) {
     return;
   }
 
-  _turret_status.has_target = true;
   int16_t clockwise_degrees =
       360 - normalize_angle(current_degrees - target_degrees);
   int16_t counter_clockwise_degrees =
@@ -410,25 +434,11 @@ void Tank::turret_set_degrees(const uint16_t target_degrees) {
   // if turning clockwise (right) gets us to target_degrees in 180 degrees or
   // less, let's do that
   if (clockwise_degrees <= 180) {
-    _turret_status.target_direction = right;
-    _turret_status.target_encoder_count =
-        _turret_status.encoder_count +
-        round(clockwise_degrees * TURRET_GEAR_RATIO);
-    _turret_right();
-    // otherwise, we will turn counter-clockwise (left)
+    turret_right_degrees(clockwise_degrees, target_callback);
+  // otherwise, we will turn counter-clockwise (left)
   } else {
-    _turret_status.target_direction = left;
-    _turret_status.target_encoder_count =
-        _turret_status.encoder_count -
-        round(counter_clockwise_degrees * TURRET_GEAR_RATIO);
-    _turret_left();
+    turret_right_degrees(clockwise_degrees, target_callback);
   }
-}
-
-void Tank::turret_set_degrees(const uint16_t target_degrees,
-                              CallbackFunction target_callback) {
-  _turret_status.target_callback = target_callback;
-  turret_set_degrees(target_degrees);
 }
 
 void Tank::turret_stop() {
@@ -634,6 +644,8 @@ void Tank::_process_encoder_flags(const uint32_t current_millis) {
     } else if (_turret_motor_status.last_direction == reverse) {
       _turret_status.encoder_count--;
     }
+    Serial.print("turret encoder count: ");
+    Serial.println(_turret_status.encoder_count);
     _check_turret_target();
   }
 
