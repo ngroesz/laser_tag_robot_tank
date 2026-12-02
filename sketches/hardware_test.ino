@@ -1,7 +1,3 @@
-// TODO: add bumper test
-// also, I want a target test (or, tank will always have to be acting as a
-// target) If I add more than one mode, I will have to consolidate modes?
-
 #include <PVision.h>
 #include <VL53L0X.h>
 #include <Wire.h>
@@ -42,7 +38,7 @@ void setup() {
 
 #ifdef DEBUG_OUTPUT
   Serial.begin(115200);
-  Serial.println(F("START " __FILE__ " from " __DATE__ "\r\n"));
+  Serial.println(F("START hardware_test.ino from " __DATE__ "\r\n"));
   Serial.println(F("Initializing ..."));
 #endif
 
@@ -181,14 +177,17 @@ void drive_measured_test() {
 void turret_test() {
   switch (last_ir_command) {
     case IR_CODE_LEFT:
+      Serial.println(F("Turret left"));
       tank.turret_left();
       last_ir_command = 0;
       break;
     case IR_CODE_RIGHT:
+      Serial.println(F("Turret right"));
       tank.turret_right();
       last_ir_command = 0;
       break;
     case IR_CODE_OK:
+      Serial.println(F("Turret stop"));
       tank.turret_stop();
       last_ir_command = 0;
       break;
@@ -198,14 +197,17 @@ void turret_test() {
 void turret_measured_test() {
   switch (last_ir_command) {
     case IR_CODE_LEFT:
+      Serial.println(F("Turret left 90 degrees"));
       tank.turret_left_degrees(90);
       last_ir_command = 0;
       break;
     case IR_CODE_RIGHT:
+      Serial.println(F("Turret right 90 degrees"));
       tank.turret_right_degrees(90);
       last_ir_command = 0;
       break;
     case IR_CODE_OK:
+      Serial.println(F("Turret stop"));
       tank.turret_stop();
       last_ir_command = 0;
       break;

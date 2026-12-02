@@ -45,8 +45,6 @@ void handleReceivedTinyIRData() {
   }
 }
 
-Tank::Tank() { _current_motor_control_code = 0; }
-
 void Tank::initialize() {
 #ifdef TANK_DEBUG_OUTPUT
   Serial.println(F("Tank initializing ..."));
@@ -57,8 +55,6 @@ void Tank::initialize() {
   _tank_led.setup(pins, 3, LOW);
   _tank_led.on(0);
 
-  delay(250);
-
   // initialize motors
   digitalWrite(MOTOR_PWM_PIN, 0);
   digitalWrite(SHIFT_CLEAR_PIN, 0);
@@ -68,6 +64,10 @@ void Tank::initialize() {
   pinMode(SHIFT_CLEAR_PIN, OUTPUT);
   pinMode(SHIFT_CLOCK_PIN, OUTPUT);
   pinMode(SHIFT_DATA_PIN, OUTPUT);
+
+  // it can happen that the shift register is in a state that is engaging the motors, on startup.
+  // this command shuts them off.
+  _write_motor_control_code(0);
 
   _left_motor_status = {.direction = stop,
                         .requested_direction = stop,
@@ -90,7 +90,6 @@ void Tank::initialize() {
   _motor_stall_detection_enabled = true;
 
   _tank_led.on(1);
-  delay(250);
 
   // initialize bump detectors
   pinMode(BUMP_PIN_FRONT, INPUT_PULLUP);
@@ -468,7 +467,6 @@ const int16_t Tank::normalize_angle(const int16_t degrees) {
 
 // begin private functions
 void Tank::_turret_left() {
-  Serial.println("turret left");
   _control_motor(_turret_motor_status, reverse);
 }
 
@@ -603,7 +601,7 @@ void Tank::_write_motor_control_code(const unsigned char& control_code) {
   Serial.println(control_code, BIN);
 #endif
 
-  if (_tank_is_active()) {
+  if (_tank_is_active() || control_code == 0) {
     digitalWrite(SHIFT_CLEAR_PIN, LOW);
     shiftOut(SHIFT_DATA_PIN, SHIFT_CLOCK_PIN, MSBFIRST, control_code);
     digitalWrite(SHIFT_CLEAR_PIN, HIGH);
@@ -629,6 +627,9 @@ void Tank::_process_encoder_flags(const uint32_t current_millis) {
   if (_turret_encoder_interrupt_flag) {
     _turret_encoder_interrupt_flag = false;
 
+    Serial.print("turret encoder interrupt: ");
+    Serial.println(current_millis);
+
     if (_turret_motor_status.last_encoder_millis +
             MOTOR_ENCODER_DISCARD_MILLIS <
         current_millis) {
@@ -648,7 +649,7 @@ void Tank::_process_encoder_flags(const uint32_t current_millis) {
 #endif
     } else {
 #ifdef TANK_DEBUG_OUTPUT
-      //Serial.println(F("discarding turret motor encoder interrupt"));
+//      Serial.println(F("discarding turret motor encoder interrupt"));
 #endif
     }
   }
@@ -971,20 +972,30 @@ void Tank::_set_leds_to_hit_count() {
 
 void Tank::_pause_unpause() {
   if (_paused) {
+#ifdef TANK_DEBUG_OUTPUT
+    Serial.println(F("Unpausing"));
+#endif
     _paused = false;
     _reset_leds();
   } else {
-    _paused = true;
+#ifdef TANK_DEBUG_OUTPUT
+    Serial.println(F("pausing"));
+#endif
     _drive_stop();
     turret_stop();
+    _update_motors(millis());
+    _paused = true;
+    _tank_led.all_off();
     _tank_led.blink(0);
+    _ir_status.last_command = NULL;
+    while (_ir_status.last_command != IR_CODE_POUND) {
+      loop();
+    }
   }
 }
 
 void Tank::_reset_leds() {
-  _tank_led.off(0);
-  _tank_led.off(1);
-  _tank_led.off(2);
+  _tank_led.all_off();
 
   if (_battle_status.status == _active) {
     _set_leds_to_hit_count();

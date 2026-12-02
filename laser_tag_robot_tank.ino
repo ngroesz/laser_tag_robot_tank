@@ -1,1 +1,1 @@
-sketches/combat_bot.ino
+sketches/hardware_test.ino

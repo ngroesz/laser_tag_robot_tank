@@ -89,8 +89,6 @@ struct TankStatus {
 
 class Tank {
  public:
-  Tank();
-
   /// @brief Initializes the tank by setting input/output pins, initializing
   /// variables, etc. MUST be called before anything else is done within the
   /// Tank library. This should probably be called sometime during your setup()
@@ -256,7 +254,7 @@ class Tank {
 
   uint32_t _last_fire_millis;
 
-  unsigned char _current_motor_control_code;
+  unsigned char _current_motor_control_code = 0;
 
   uint8_t _requested_speed;
   uint8_t _current_speed;
