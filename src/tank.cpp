@@ -4,7 +4,7 @@
 #include "TinyIRSender.hpp"
 
 // initalize global variables
-volatile bool _turret_encoder_interrupt_flag = false;
+volatile bool _turret_encoder_count = 0;
 volatile bool _turret_calibration_interrupt_flag = false;
 volatile uint8_t _bump_front_interrupt_flag = 0;
 volatile uint8_t _bump_rear_interrupt_flag = 0;
@@ -13,7 +13,9 @@ volatile bool _right_wheel_encoder_interrupt_flag = false;
 volatile bool _ir_command_received = false;
 volatile uint16_t _ir_command;
 
-void _turret_encoder_interrupt() { _turret_encoder_interrupt_flag = true; }
+void _turret_encoder_interrupt() {
+  _turret_encoder_count++;
+}
 
 void _turret_calibration_interrupt() {
   _turret_calibration_interrupt_flag = true;
@@ -87,7 +89,7 @@ void Tank::initialize() {
                           .direction_change_requested = false,
                           .direction_change_request_millis = 0,
                           .last_encoder_millis = 0};
-  _motor_stall_detection_enabled = true;
+  _motor_stall_detection_enabled = false;
 
   _tank_led.on(1);
 
@@ -198,7 +200,7 @@ void Tank::setup_routine() {
 void Tank::loop() {
   uint32_t current_millis = millis();
 
-  _process_interrupt_flags(millis());
+  _process_interrupt_values(millis());
   _update_motors(current_millis);
   _tank_led.loop();
 }
@@ -629,27 +631,39 @@ bool Tank::_tank_is_active() {
   return !_paused && _battle_status.status != _dead;
 }
 
-void Tank::_process_interrupt_flags(const uint32_t current_millis) {
-  _process_encoder_flags(current_millis);
+void Tank::_process_interrupt_values(const uint32_t current_millis) {
+  _process_encoder_values(current_millis);
   _process_bump_flags(current_millis);
   _process_ir_flags();
 }
 
-void Tank::_process_encoder_flags(const uint32_t current_millis) {
-  if (_turret_encoder_interrupt_flag) {
-    _turret_encoder_interrupt_flag = false;
-
-    _turret_motor_status.last_encoder_millis = current_millis;
-
-    if (_turret_motor_status.last_direction == forward) {
-      _turret_status.encoder_count++;
-    } else if (_turret_motor_status.last_direction == reverse) {
-      _turret_status.encoder_count--;
-    }
-    Serial.print("turret encoder count: ");
-    Serial.println(_turret_status.encoder_count);
-    _check_turret_target();
+void Tank::_process_encoder_values(const uint32_t current_millis) {
+  noInterrupts();
+  if (_turret_motor_status.last_direction == forward) {
+      _turret_status.encoder_count += _turret_encoder_count;
+  } else if (_turret_motor_status.last_direction == reverse) {
+    _turret_status.encoder_count -= _turret_encoder_count;
   }
+  _turret_encoder_count = 0;
+  interrupts();
+  Serial.print("turret encoder count: ");
+  Serial.println(_turret_status.encoder_count);
+  _check_turret_target();
+
+  //if (_turret_encoder_interrupt_flag) {
+  //  _turret_encoder_interrupt_flag = false;
+
+  //  _turret_motor_status.last_encoder_millis = current_millis;
+
+  //  if (_turret_motor_status.last_direction == forward) {
+  //    _turret_status.encoder_count++;
+  //  } else if (_turret_motor_status.last_direction == reverse) {
+  //    _turret_status.encoder_count--;
+  //  }
+  //  Serial.print("turret encoder count: ");
+  //  Serial.println(_turret_status.encoder_count);
+  //  _check_turret_target();
+  //}
 
   if (_turret_calibration_interrupt_flag) {
     _turret_calibration_interrupt_flag = false;

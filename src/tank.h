@@ -216,8 +216,8 @@ class Tank {
   MiniLed _tank_led;
 
  private:
-  void _process_interrupt_flags(const uint32_t current_millis);
-  void _process_encoder_flags(const uint32_t current_millis);
+  void _process_interrupt_values(const uint32_t current_millis);
+  void _process_encoder_values(const uint32_t current_millis);
   void _process_bump_flags(const uint32_t current_millis);
   void _process_ir_flags();
 
