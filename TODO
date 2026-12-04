@@ -7,3 +7,7 @@ Drive motor stuff:
 
 Internal cleanup:
   - maybe make degrees be from 1-360, that way target sentinels could match
+
+Potential improvements:
+  - The robot will possibly not work correctly if for example readRangeContinuousMillimeters() is called in a tight loop by the sketch. We could consider to call the user's
+  main loop on some kind of timer, which would hopefully eliminate this class of error. But would take away some control from the user.
