@@ -142,7 +142,9 @@ void drive_test() {
   }
 }
 
-void drive_stop() { tank.drive_stop(); }
+void drive_stop() {
+  tank.drive_stop();
+}
 
 void drive_measured_test() {
   switch (last_ir_command) {

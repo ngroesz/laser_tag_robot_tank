@@ -26,7 +26,9 @@ uint32_t last_fire_millis = 0;
 
 MiniLed mini_led;
 
-void button_interrupt() { button_interrupt_flag = true; }
+void button_interrupt() {
+  button_interrupt_flag = true;
+}
 
 void setup() {
   Serial.begin(115200);

@@ -1,15 +1,17 @@
 #include "tank.h"
 
+#include <util/atomic.h>
+
 #include "TinyIRReceiver.hpp"
 #include "TinyIRSender.hpp"
 
 // initalize global variables
-volatile bool _turret_encoder_count = 0;
-volatile bool _turret_calibration_interrupt_flag = false;
+volatile uint8_t _turret_encoder_count = 0;
+volatile bool _turret_calibration_flag = false;
+volatile uint8_t _left_wheel_encoder_count = 0;
+volatile uint8_t _right_wheel_encoder_count = 0;
 volatile uint8_t _bump_front_interrupt_flag = 0;
 volatile uint8_t _bump_rear_interrupt_flag = 0;
-volatile bool _left_wheel_encoder_interrupt_flag = false;
-volatile bool _right_wheel_encoder_interrupt_flag = false;
 volatile bool _ir_command_received = false;
 volatile uint16_t _ir_command;
 
@@ -18,15 +20,15 @@ void _turret_encoder_interrupt() {
 }
 
 void _turret_calibration_interrupt() {
-  _turret_calibration_interrupt_flag = true;
+  _turret_calibration_flag = true;
 }
 
 void _left_wheel_encoder_interrupt() {
-  _left_wheel_encoder_interrupt_flag = true;
+  _left_wheel_encoder_count++;
 }
 
 void _right_wheel_encoder_interrupt() {
-  _right_wheel_encoder_interrupt_flag = true;
+  _right_wheel_encoder_count++;
 }
 
 void _bump_front_interrupt() {
@@ -201,11 +203,15 @@ void Tank::loop() {
   uint32_t current_millis = millis();
 
   _process_interrupt_values(millis());
+  _check_drive_targets();
+  _check_turret_target();
   _update_motors(current_millis);
   _tank_led.loop();
 }
 
-TankStatus Tank::get_status() { return _tank_status; }
+TankStatus Tank::get_status() {
+  return _tank_status;
+}
 
 void Tank::set_bump_front_callback(CallbackFunctionWithBool callback) {
   _bump_front_callback = callback;
@@ -482,9 +488,13 @@ const int16_t Tank::normalize_angle(const int16_t degrees) {
 // end public functions
 
 // begin private functions
-void Tank::_turret_left() { _control_motor(_turret_motor_status, reverse); }
+void Tank::_turret_left() {
+  _control_motor(_turret_motor_status, reverse);
+}
 
-void Tank::_turret_right() { _control_motor(_turret_motor_status, forward); }
+void Tank::_turret_right() {
+  _control_motor(_turret_motor_status, forward);
+}
 
 // this function is called from loop() and determines whether anything related
 // to the motors should be updated
@@ -638,35 +648,31 @@ void Tank::_process_interrupt_values(const uint32_t current_millis) {
 }
 
 void Tank::_process_encoder_values(const uint32_t current_millis) {
-  noInterrupts();
-  if (_turret_motor_status.last_direction == forward) {
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    if (_turret_motor_status.last_direction == forward) {
       _turret_status.encoder_count += _turret_encoder_count;
-  } else if (_turret_motor_status.last_direction == reverse) {
-    _turret_status.encoder_count -= _turret_encoder_count;
+    } else if (_turret_motor_status.last_direction == reverse) {
+      _turret_status.encoder_count -= _turret_encoder_count;
+    }
+    _turret_encoder_count = 0;
+
+    if (_left_motor_status.direction == forward) {
+      _tank_status.wheel_encoder_count_left += _left_wheel_encoder_count;
+    } else if (_left_motor_status.direction == reverse) {
+      _tank_status.wheel_encoder_count_left += _left_wheel_encoder_count;
+    }
+    _left_wheel_encoder_count = 0;
+
+    if (_right_motor_status.direction == forward) {
+      _tank_status.wheel_encoder_count_right += _right_wheel_encoder_count;
+    } else if (_right_motor_status.direction == reverse) {
+      _tank_status.wheel_encoder_count_right += _right_wheel_encoder_count;
+    }
+    _right_wheel_encoder_count = 0;
   }
-  _turret_encoder_count = 0;
-  interrupts();
-  Serial.print("turret encoder count: ");
-  Serial.println(_turret_status.encoder_count);
-  _check_turret_target();
 
-  //if (_turret_encoder_interrupt_flag) {
-  //  _turret_encoder_interrupt_flag = false;
-
-  //  _turret_motor_status.last_encoder_millis = current_millis;
-
-  //  if (_turret_motor_status.last_direction == forward) {
-  //    _turret_status.encoder_count++;
-  //  } else if (_turret_motor_status.last_direction == reverse) {
-  //    _turret_status.encoder_count--;
-  //  }
-  //  Serial.print("turret encoder count: ");
-  //  Serial.println(_turret_status.encoder_count);
-  //  _check_turret_target();
-  //}
-
-  if (_turret_calibration_interrupt_flag) {
-    _turret_calibration_interrupt_flag = false;
+  if (_turret_calibration_flag) {
+    _turret_calibration_flag = false;
 #ifdef TANK_DEBUG_OUTPUT
     Serial.println(F("turret calibration interrupt"));
 #endif
@@ -692,37 +698,8 @@ void Tank::_process_encoder_values(const uint32_t current_millis) {
     turret_set_calibrated();
   }
 
-  if (_left_wheel_encoder_interrupt_flag) {
-#ifdef TANK_DEBUG_OUTPUT
-    // Serial.print(F("left wheel encoder interrupt "));
-    // Serial.println(current_millis);
-#endif
-    _left_wheel_encoder_interrupt_flag = false;
-
-    _left_motor_status.last_encoder_millis = current_millis;
-    if (_left_motor_status.direction == forward) {
-      _tank_status.wheel_encoder_count_left++;
-    } else if (_left_motor_status.direction == reverse) {
-      _tank_status.wheel_encoder_count_left--;
-    }
-    _check_drive_targets();
-  }
-
-  if (_right_wheel_encoder_interrupt_flag) {
-#ifdef TANK_DEBUG_OUTPUT
-    // Serial.print(F("right wheel encoder interrupt "));
-    // Serial.println(current_millis);
-#endif
-    _right_wheel_encoder_interrupt_flag = false;
-
-    _right_motor_status.last_encoder_millis = current_millis;
-    if (_right_motor_status.direction == forward) {
-      _tank_status.wheel_encoder_count_right++;
-    } else if (_right_motor_status.direction == reverse) {
-      _tank_status.wheel_encoder_count_right--;
-    }
-    _check_drive_targets();
-  }
+  // TODO: I deleted all the stuff here that helped with stall detection. I need
+  // to restore it somehow
 }
 
 void Tank::_process_bump_flags(const uint32_t current_millis) {
@@ -788,7 +765,7 @@ void Tank::_process_ir_flags() {
   }
 }
 
-// note that this function does not reset drive target distance/degrees
+// note that this private function does not reset drive target distance/degrees
 // variables. whereas public drive functions do reset these variables.
 void Tank::_drive(const MotorDirection left_direction,
                   const MotorDirection right_direction, const uint8_t speed) {
@@ -797,7 +774,9 @@ void Tank::_drive(const MotorDirection left_direction,
   _control_motor(_right_motor_status, right_direction);
 }
 
-void Tank::_drive_stop() { _drive(stop, stop, 0); }
+void Tank::_drive_stop() {
+  _drive(stop, stop, 0);
+}
 
 void Tank::_check_drive_targets() {
   _check_drive_distance_target();
@@ -806,27 +785,22 @@ void Tank::_check_drive_targets() {
 
 void Tank::_check_drive_distance_target() {
   // check if we have a drive target
+  // clang-format off
   if (_tank_status.drive_target_distance != 0) {
     if (
         // if the target is in a forward direction, then we want the encoder
         // count to be more than the target distance
         (_tank_status.drive_target_distance > 0 &&
-         (_tank_status.wheel_encoder_count_left /
-                  WHEEL_ENCODER_DISTANCE_RATIO >=
-              _tank_status.drive_target_distance &&
-          _tank_status.wheel_encoder_count_right /
-                  WHEEL_ENCODER_DISTANCE_RATIO >=
-              _tank_status.drive_target_distance)) ||
+          (_tank_status.wheel_encoder_count_left / WHEEL_ENCODER_DISTANCE_RATIO >= _tank_status.drive_target_distance
+            && _tank_status.wheel_encoder_count_right / WHEEL_ENCODER_DISTANCE_RATIO >= _tank_status.drive_target_distance)
+        ) ||
         // if the target is in a reverse direction, then we want the encoder
         // count to be LESS than the target distance (because the encoder count
         // goes in reverse when the wheel direction is in reverse)
-        (_tank_status.drive_target_distance < 0 &&
-         (_tank_status.wheel_encoder_count_left /
-                  WHEEL_ENCODER_DISTANCE_RATIO <=
-              _tank_status.drive_target_distance &&
-          _tank_status.wheel_encoder_count_right /
-                  WHEEL_ENCODER_DISTANCE_RATIO <=
-              _tank_status.drive_target_distance))) {
+        (_tank_status.drive_target_distance < 0 && 
+        (_tank_status.wheel_encoder_count_left / WHEEL_ENCODER_DISTANCE_RATIO <= _tank_status.drive_target_distance 
+          && _tank_status.wheel_encoder_count_right / WHEEL_ENCODER_DISTANCE_RATIO <= _tank_status.drive_target_distance))
+      ) {
 #ifdef TANK_DEBUG_OUTPUT
       Serial.println(F("Drive distance target reached"));
 #endif
@@ -838,6 +812,7 @@ void Tank::_check_drive_distance_target() {
       _drive_target_callback = NULL;
     }
   }
+  // clang-format on
 }
 
 void Tank::_check_drive_turn_target() {

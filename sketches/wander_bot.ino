@@ -92,7 +92,8 @@ void setup() {
   Serial.println("finished setup");
 }
 
-void process_ir_command(uint16_t command) {}
+void process_ir_command(uint16_t command) {
+}
 
 void loop() {
   // if mode_function is set, call it
