@@ -10,26 +10,28 @@ get your robot tank to do something interesting.
 
 ## Requirements
 
-### Arduino Of course, you need the Arduino software. Make sure you have a
+### Arduino
+Of course, you need the Arduino software. Make sure you have a
 recent version. At last update, the version I was using to develop was 1.8.12.
 
-### Library Requirements: Besides the core Arduino library, you will need some
+### Library Requirements:
+Besides the core Arduino library, you will need some
 additional libraries. You can install these via the Arduino library manager.
 
 As of last writing, here are the versions according to my arduino-cli output:
-Used library       Version IRremote           4.4.2 PinChangeInterrupt 1.2.8
-PVision            0.0.4 VL53L0X            1.3.1 Wire               1.0
+|Library  |      Version | URL |
+| --- | --- | --- |
+| IRremote    | 4.4.2 | https://github.com/IRMP-org/IRMP |
+| PinChangeInterrupt | 1.2.8 | https://github.com/NicoHood/PinChangeInterrupt|
+| PVision            | 0.0.4 | https://github.com/omwah/PVision |
+| VL53L0X            | 1.3.1 | https://github.com/pololu/vl53l0x-arduino* |
+| Wire               | 1.0 | Arduino core library |
 
-Here are where to find those libraries:
- - IRMP (https://github.com/IRMP-org/IRMP)
- - PinChangeInterrupt (https://github.com/NicoHood/PinChangeInterrupt)
- - PVision (https://github.com/omwah/PVision)
- - VL53L0X (https://github.com/pololu/vl53l0x-arduino) *Note that I have been
-   using cheap, knockoff ToF sensors sourced from Amazon.com but this library
-   has worked fine for me.*
- - Wire - Should be part of the Arduino core libraries.
+ *Note that I have been using cheap, knockoff ToF sensors sourced from Amazon.com but this library
+   has worked fine for me.
 
-### Optional Devtools: I do not like the Arduino IDE so I use arduino-cli to
+### Optional Devtools:
+I do not like the Arduino IDE so I use arduino-cli to
 build and upload software to the tank.  I have been using Ubuntu Linux to
 develop this software. If you use another OS or toolchain to develop software
 for LTRT, please feel invited to contribute to this documentation. I use the
@@ -43,7 +45,8 @@ for LTRT, please feel invited to contribute to this documentation. I use the
  - arduino-cli (https://github.com/arduino/arduino-cli) Needed for above
    Arudino-Makefile
 
-### Physical Requirements: You will, of course, need a Laser-Tag Robot Tank. You
+### Physical Requirements:
+You will, of course, need a Laser-Tag Robot Tank. You
 will also need a computer, a USB cable,  and an FTDI board in order to
 communicate with the Arduino chip on the LTRT circuit board.  You will also need
 an IR remote in order to communicate with the tank.
@@ -74,7 +77,8 @@ adding better comments to the library code.
 ## Coding the LTRT
 
 Finally, with all that out of the way, I wanted to give some advice on actually
-writing code for the LTRT.
+writing code for the LTRT. There are much better tutorials out there for Arduino
+in general so I'll try to limit to things specific about the LTRT.
 
 ### Practical Considerations
 
@@ -99,7 +103,7 @@ not attempt to turn.
 
 To power cycle the main board, you can turn the switch at the battery pack off and
 back on. If a FTDI connector is plugged in at the same time, you will have to unplug
-that cable at the same time that the battery pack is off in order to achieve a 
+that cable at the same time that the battery pack is off in order to achieve a
 power off state.
 
 ### Coding A Real-Time System
@@ -129,6 +133,26 @@ can allow some specified amount of time to pass between actions. You can do a
 web-search for "arduino coding without delay" for a lot more information on this
 subject.
 
+### Tight Loops and Blocking Interrupts
+
+Related to "Coding Without Delay", above, it is possible for your bot to do so much that the underlying
+tank robot code does not have enough opportunity to do the things that it needs
+to do. By way of example, one time I had effectively the following code:
+```
+void loop() {
+  tank.loop();
+  distance_sensor.readRangeContinuousMillimeters();
+}
+```
+I thought that I had some delay around the distance-sensor but there was a bug and it
+was effectively doing the above. Because I was making so many calls to the distance
+sensor (what I elsewhere refer to as a "tight loop"), things like wheel and turret encoder interrupts were being missed, which meant
+that turning and things were off from the number of degrees that I intended.
+All that is to say, the above is a very easy mistake to make and will lead to confounding
+issues.
+You'll need to wrap anything "expensive", i.e. anything that takes real processing time,
+in some kind of logic such that it fires intermittently.
+
 ### Your Own Bot
 
 In order to create your own robot, you will create a new sketch and you will use
@@ -148,6 +172,7 @@ loop(): ``` void loop() {
   tank.loop(); } ```
 
 Look at the empty_bot.ino sketch if you want a good starting point.
+
 
 ### Limited Space
 

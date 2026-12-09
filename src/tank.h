@@ -242,17 +242,17 @@ class Tank {
                                         uint32_t motor_stall_detection_millis);
   void _control_motor(MotorStatus& status, const MotorDirection direction);
   void _write_motor_control_code(const unsigned char& control_code);
-  bool _tank_is_active();
+  bool _battle_is_active();
 
   void _maybe_register_hit();
-  void _pause_unpause();
+  void _pause();
   void _battle_over();
   void _set_leds_to_hit_count();
   void _reset_leds();
 
   bool _paused;
 
-  uint32_t _last_fire_millis;
+  uint32_t _last_fire_millis = 0;
 
   unsigned char _current_motor_control_code = 0;
 

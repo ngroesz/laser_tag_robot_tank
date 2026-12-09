@@ -57,7 +57,6 @@ void Tank::initialize() {
   // initialize LEDs
   uint8_t pins[] = {LED_PIN_1, LED_PIN_2, LED_PIN_3};
   _tank_led.setup(pins, 3, LOW);
-  _tank_led.on(0);
 
   // initialize motors
   digitalWrite(MOTOR_PWM_PIN, 0);
@@ -92,8 +91,6 @@ void Tank::initialize() {
                           .direction_change_request_millis = 0,
                           .last_encoder_millis = 0};
   _motor_stall_detection_enabled = false;
-
-  _tank_led.on(1);
 
   // initialize bump detectors
   pinMode(BUMP_PIN_FRONT, INPUT_PULLUP);
@@ -134,7 +131,7 @@ void Tank::initialize() {
 #endif
   }
 
-  _tank_led.on(2);
+  _tank_led.all_on();
 
 #ifdef TANK_DEBUG_OUTPUT
   Serial.println(F("... tank initialized."));
@@ -230,17 +227,29 @@ void Tank::set_hit_callback(CallbackFunctionWithInt callback) {
 }
 
 void Tank::fire() {
-  if (!_tank_is_active()) {
+  if (!_battle_is_active()) {
 #ifdef TANK_DEBUG_OUTPUT
     Serial.println(F("Refusing to fire."));
 #endif
     return;
   }
 
-  if (_last_fire_millis + RELOAD_MILLIS > millis()) {
+  if (_last_fire_millis + RELOAD_MILLIS < millis()) {
+#ifdef TANK_DEBUG_OUTPUT
+    Serial.println(F("Firing"));
+#endif
     sendNEC(IR_SEND_PIN, 0x0, IR_CODE_ASTERISK, 0);
 #ifdef SOUND_ENABLED
     tone(SPEAKER_PIN, 150, 750);
+#endif
+  } else {
+#ifdef TANK_DEBUG_OUTPUT
+    Serial.print("Fire command ignored. _last_fire_millis: ");
+    Serial.print(_last_fire_millis);
+    Serial.print(" RELOAD_MILLIS: ");
+    Serial.print(RELOAD_MILLIS);
+    Serial.print(" millis(): ");
+    Serial.println(millis());
 #endif
   }
 
@@ -517,12 +526,6 @@ void Tank::_update_motors(const uint32_t current_millis) {
                                    turret_motor_control_code;
 
   if (new_motor_control_code != _current_motor_control_code) {
-#ifdef TANK_DEBUG_OUTPUT
-    Serial.print(F("writing new control_code "));
-    Serial.println(new_motor_control_code);
-    Serial.print(F("current millis: "));
-    Serial.println(current_millis);
-#endif
     _current_motor_control_code = new_motor_control_code;
     _write_motor_control_code(_current_motor_control_code);
   }
@@ -625,10 +628,14 @@ void Tank::_write_motor_control_code(const unsigned char& control_code) {
   Serial.println(control_code, BIN);
 #endif
 
-  if (_tank_is_active() || control_code == 0) {
+  if (!_paused || control_code == 0) {
     digitalWrite(SHIFT_CLEAR_PIN, LOW);
     shiftOut(SHIFT_DATA_PIN, SHIFT_CLOCK_PIN, MSBFIRST, control_code);
     digitalWrite(SHIFT_CLEAR_PIN, HIGH);
+  } else {
+#ifdef TANK_DEBUG_OUTPUT
+    Serial.println(F("Tank is paused and control_code != 0. Not updating."));
+#endif
   }
 #else
 #ifdef TANK_DEBUG_OUTPUT
@@ -637,7 +644,7 @@ void Tank::_write_motor_control_code(const unsigned char& control_code) {
 #endif
 }
 
-bool Tank::_tank_is_active() {
+bool Tank::_battle_is_active() {
   return !_paused && _battle_status.status != _dead;
 }
 
@@ -659,14 +666,14 @@ void Tank::_process_encoder_values(const uint32_t current_millis) {
     if (_left_motor_status.direction == forward) {
       _tank_status.wheel_encoder_count_left += _left_wheel_encoder_count;
     } else if (_left_motor_status.direction == reverse) {
-      _tank_status.wheel_encoder_count_left += _left_wheel_encoder_count;
+      _tank_status.wheel_encoder_count_left -= _left_wheel_encoder_count;
     }
     _left_wheel_encoder_count = 0;
 
     if (_right_motor_status.direction == forward) {
       _tank_status.wheel_encoder_count_right += _right_wheel_encoder_count;
     } else if (_right_motor_status.direction == reverse) {
-      _tank_status.wheel_encoder_count_right += _right_wheel_encoder_count;
+      _tank_status.wheel_encoder_count_right -= _right_wheel_encoder_count;
     }
     _right_wheel_encoder_count = 0;
   }
@@ -741,8 +748,8 @@ void Tank::_process_ir_flags() {
       _maybe_register_hit();
     }
 
-    if (_ir_status.last_command == IR_CODE_POUND) {
-      _pause_unpause();
+    if (_ir_status.last_command == IR_CODE_POUND && !_paused) {
+      _pause();
     }
 
     if (_ir_status.last_command == IR_CODE_OK) {
@@ -873,9 +880,9 @@ void Tank::_motor_stall_detected() {
 }
 
 void Tank::_maybe_register_hit() {
-  if (_tank_is_active()) {
+  if (_battle_is_active()) {
 #ifdef TANK_DEBUG_OUTPUT
-    Serial.println(F("Tank not active. Discarding hit."));
+    Serial.println(F("Battle status not active. Discarding hit."));
 #endif
     return;
   }
@@ -942,28 +949,22 @@ void Tank::_set_leds_to_hit_count() {
   }
 }
 
-void Tank::_pause_unpause() {
-  if (_paused) {
+void Tank::_pause() {
 #ifdef TANK_DEBUG_OUTPUT
-    Serial.println(F("Unpausing"));
+  Serial.println(F("pausing"));
 #endif
-    _paused = false;
-    _reset_leds();
-  } else {
-#ifdef TANK_DEBUG_OUTPUT
-    Serial.println(F("pausing"));
-#endif
-    _drive_stop();
-    turret_stop();
-    _update_motors(millis());
-    _paused = true;
-    _tank_led.all_off();
-    _tank_led.blink(0);
-    _ir_status.last_command = NULL;
-    while (_ir_status.last_command != IR_CODE_POUND) {
-      loop();
-    }
+  _drive_stop();
+  turret_stop();
+  _update_motors(millis());
+  _paused = true;
+  _tank_led.all_off();
+  _tank_led.blink(0);
+  _ir_status.last_command = NULL;
+  while (_ir_status.last_command != IR_CODE_POUND) {
+    loop();
   }
+  _paused = false;
+  _reset_leds();
 }
 
 void Tank::_reset_leds() {
