@@ -1,5 +1,7 @@
 #include <PinChangeInterrupt.h>
 
+// TODO: implement fire delay and hit delay
+
 #define BUTTON_PIN 2
 #define IR_RX_PIN 3
 #define IR_TX_PIN 15
@@ -84,6 +86,7 @@ void loop() {
 }
 
 void fire() {
+  Serial.println("Firing");
   sendNEC(IR_TX_PIN, 0x0, IR_CODE_ASTERISK, 0);
   last_fire_millis = millis();
 }
