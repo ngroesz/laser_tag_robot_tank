@@ -880,7 +880,7 @@ void Tank::_motor_stall_detected() {
 }
 
 void Tank::_maybe_register_hit() {
-  if (_battle_is_active()) {
+  if (!_battle_is_active()) {
 #ifdef TANK_DEBUG_OUTPUT
     Serial.println(F("Battle status not active. Discarding hit."));
 #endif
@@ -923,6 +923,8 @@ void Tank::_battle_over() {
   _tank_led.blink(0);
   _tank_led.blink(1);
   _tank_led.blink(2);
+
+  _pause();
 }
 
 void Tank::_set_leds_to_hit_count() {
