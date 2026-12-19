@@ -2,7 +2,7 @@
 | --- | --- | --- | --- |
 | 1 | Drive | Drive motors | Up: drive forward <br /> Down: drive backwards <br /> Right: turn right <br /> Left: turn left <br /> OK: Stop|
 | 2 | Drive Measured | Drive motors, wheel encoders |  Up: drive forward 10 cm <br /> Down: drive backwards 10 cm<br /> Right: turn right 90 degrees <br /> Left: turn left 90 degrees<br /> OK: Stop|
-| 3 | Turret | Turret motor | Left: Turret left <br /> Right: Turret right <br /> OK: Turret stop|
+| 3 | Turret | Turret motor, IR transmit | Left: Turret left <br /> Right: Turret right <br /> OK: Turret stop <br /> Down: Fire|
 | 4 | Turret Measured | Turret motor, turret encoder | Left: Turret left 90 degrees <br /> Right: Turret right 90 degrees<br /> OK: Turret stop|
 | 5 | Setup Routine | Turret motor, turret encoder | Pressing OK repeatedly will prompt the tank through the setup routine <br /> First OK: Turret will turn until calibrated. <br /> Second OK: Tank will be in active battle mode |
 | 6 | Distance | Distance sensor | Hold your hand or some object in front of the turret. You should see the tank's red LEDs illuminate based on distance from the turret. <br /> More than 750 mm: LED 1  <br /> Between 250 and 750 mm: LED 1 and 2 <br /> Less than 250 mm: LED 1, 2, and 3 |

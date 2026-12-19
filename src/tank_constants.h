@@ -4,7 +4,8 @@
 /* Begin Battle Constants */
 // These constants affect how the battle is conducted.
 // pause time between shots.
-#define RELOAD_MILLIS 2000
+//#define RELOAD_MILLIS 2000
+#define RELOAD_MILLIS 200
 
 // after a tank is hit, is is invincible for this long.
 #define INVINCIBILITY_MILLIS 5000

@@ -193,6 +193,11 @@ void turret_test() {
       tank.turret_stop();
       last_ir_command = 0;
       break;
+    case IR_CODE_DOWN:
+      Serial.println(F("Fire!"));
+      tank.fire();
+      last_ir_command = 0;
+      break;
   }
 }
 
@@ -327,12 +332,14 @@ void camera_test() {
   }
 }
 
-void speaker_test() {
-  if (last_ir_command == IR_CODE_OK) {
+void target_test() {
+  if (last_ir_command == IR_CODE_ASTERISK) {
 #ifdef SOUND_ENABLED
-    tone(SPEAKER_PIN, 33, 500);
+    tone(SPEAKER_PIN, 600, 750);
 #endif
     last_ir_command = 0;
+  
+    tank_led.blink(0, 3);
   }
 }
 
@@ -439,9 +446,9 @@ void process_ir_command(int ir_command) {
 
     case IR_CODE_NINE:
 #ifdef DEBUG_OUTPUT
-      Serial.println(F("Speaker Test"));
+      Serial.println(F("Target Test"));
 #endif
-      mode_function = speaker_test;
+      mode_function = target_test;
       state_switched = true;
       last_ir_command = 0;
       break;

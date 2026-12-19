@@ -7,7 +7,10 @@
 #define IR_TX_PIN 15
 #define LED_PIN 6
 #define IR_CODE_ASTERISK 22
+
 #define FIRE_IGNORE_MILLIS 1
+#define SHOT_REPEAT 3
+#define DELAY_BETWEEN_SHOTS 100
 
 #include "mini_led.h"
 
@@ -25,6 +28,9 @@ uint16_t ir_command = 0;
 boolean button_interrupt_flag = false;
 
 uint32_t last_fire_millis = 0;
+uint32_t last_shot_millis = 0;
+boolean currently_firing = false;
+uint8_t shot_count = 0;
 
 MiniLed mini_led;
 
@@ -83,12 +89,34 @@ void loop() {
       mini_led.blink(0, 3);
     }
   }
+
+  check_and_update_shot_status();
 }
 
 void fire() {
+#ifdef DEBUG_OUTPUT
   Serial.println("Firing");
-  sendNEC(IR_TX_PIN, 0x0, IR_CODE_ASTERISK, 0);
+#endif
+  currently_firing = true;
+  shot_count = 0;
+  last_shot_millis = millis();
   last_fire_millis = millis();
+}
+
+void check_and_update_shot_status() {
+  if (currently_firing) {
+    if (shot_count < SHOT_REPEAT) {
+      if (last_shot_millis + DELAY_BETWEEN_SHOTS > millis()) {
+        sendNEC(IR_TX_PIN, 0x0, IR_CODE_ASTERISK, 0);
+        last_shot_millis = millis();
+        shot_count++;
+        Serial.print("shot ");
+        Serial.println(shot_count);
+      }
+    } else {
+      currently_firing = false;
+    }
+  }
 }
 
 void handleReceivedTinyIRData() {

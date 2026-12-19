@@ -238,18 +238,18 @@ void Tank::fire() {
 #ifdef TANK_DEBUG_OUTPUT
     Serial.println(F("Firing"));
 #endif
+    unsigned long start = micros();
     sendNEC(IR_SEND_PIN, 0x0, IR_CODE_ASTERISK, 0);
+    unsigned long elapsed = micros() - start;
+
+    Serial.print("fire command length: ");
+    Serial.println(elapsed);
 #ifdef SOUND_ENABLED
     tone(SPEAKER_PIN, 150, 750);
 #endif
   } else {
 #ifdef TANK_DEBUG_OUTPUT
-    Serial.print("Fire command ignored. _last_fire_millis: ");
-    Serial.print(_last_fire_millis);
-    Serial.print(" RELOAD_MILLIS: ");
-    Serial.print(RELOAD_MILLIS);
-    Serial.print(" millis(): ");
-    Serial.println(millis());
+    Serial.print("Fire command too soon after last fire. Ignored.");
 #endif
   }
 
@@ -645,7 +645,7 @@ void Tank::_write_motor_control_code(const unsigned char& control_code) {
 }
 
 bool Tank::_battle_is_active() {
-  return !_paused && _battle_status.status != _dead;
+  return !_paused && _battle_status.status == _active;
 }
 
 void Tank::_process_interrupt_values(const uint32_t current_millis) {
